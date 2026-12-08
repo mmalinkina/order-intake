@@ -9,3 +9,13 @@ Budget values use integer micro-units of one configured currency. The quote cont
 Run the policy tests with:
 
     go test ./...
+
+## Purchase-order input
+
+The reader extracts page text from searchable PDFs with explicit document size, page count, and extracted-text limits. The bilingual fixture in [demo/purchase-order.pdf](demo/purchase-order.pdf) covers English and Russian order lines.
+
+The rules extractor understands rows such as the phrase “Washer M8 - 12 pcs”. It retains each source line and page number. The catalogue suggests a SKU only for a unique match and converts confirmed box quantities into pieces when the catalogue defines the pack size. Ambiguous product descriptions are left for operator review.
+
+Run the document and catalogue tests with:
+
+    go test ./internal/intake
