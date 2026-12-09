@@ -1,0 +1,503 @@
+[
+  {
+    "id": "en-zinc-boxes",
+    "pages": [
+      "Purchase order 1954\nZinc bolt M8x30 - 2 boxes"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Zinc bolt M8x30 - 2 boxes",
+        "quantity": 2,
+        "unit": "box",
+        "sku": "BOLT-M8-30-ZN"
+      }
+    ]
+  },
+  {
+    "id": "en-washer",
+    "pages": [
+      "Washer M8: 12 pcs"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Washer M8: 12 pcs",
+        "quantity": 12,
+        "unit": "ea",
+        "sku": "WASHER-M8-ZN"
+      }
+    ]
+  },
+  {
+    "id": "en-stainless",
+    "pages": [
+      "Stainless bolt M8×30 - 25 pcs"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Stainless bolt M8×30 - 25 pcs",
+        "quantity": 25,
+        "unit": "ea",
+        "sku": "BOLT-M8-30-A2"
+      }
+    ]
+  },
+  {
+    "id": "en-long-bolt",
+    "pages": [
+      "Bolt M10x40: 3 boxes"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Bolt M10x40: 3 boxes",
+        "quantity": 3,
+        "unit": "box",
+        "sku": "BOLT-M10-40-ZN"
+      }
+    ]
+  },
+  {
+    "id": "en-nut",
+    "pages": [
+      "Hex nut M8 - 19 pcs"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Hex nut M8 - 19 pcs",
+        "quantity": 19,
+        "unit": "ea",
+        "sku": "NUT-M8-ZN"
+      }
+    ]
+  },
+  {
+    "id": "en-screw",
+    "pages": [
+      "Machine screw M5x20 — 20 pieces"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Machine screw M5x20 — 20 pieces",
+        "quantity": 20,
+        "unit": "ea",
+        "sku": "SCREW-M5-20-ZN"
+      }
+    ]
+  },
+  {
+    "id": "en-shared-alias",
+    "pages": [
+      "Hex bolt M8x30 - 33 pcs"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Hex bolt M8x30 - 33 pcs",
+        "quantity": 33,
+        "unit": "ea",
+        "sku": ""
+      }
+    ]
+  },
+  {
+    "id": "en-catalogue-code",
+    "pages": [
+      "BOLT-M8-30-A2 - 16 pcs"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "BOLT-M8-30-A2 - 16 pcs",
+        "quantity": 16,
+        "unit": "ea",
+        "sku": "BOLT-M8-30-A2"
+      }
+    ]
+  },
+  {
+    "id": "en-missing-pack",
+    "pages": [
+      "Stainless bolt M8x30 - 8 boxes"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Stainless bolt M8x30 - 8 boxes",
+        "quantity": 8,
+        "unit": "box",
+        "sku": "BOLT-M8-30-A2"
+      }
+    ]
+  },
+  {
+    "id": "en-unknown",
+    "pages": [
+      "Flange nut M18 - 3 pcs"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Flange nut M18 - 3 pcs",
+        "quantity": 3,
+        "unit": "ea",
+        "sku": ""
+      }
+    ]
+  },
+  {
+    "id": "ru-zinc-boxes",
+    "pages": [
+      "Болт оцинкованный М8×30 — 4 коробки"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Болт оцинкованный М8×30 — 4 коробки",
+        "quantity": 4,
+        "unit": "box",
+        "sku": "BOLT-M8-30-ZN"
+      }
+    ]
+  },
+  {
+    "id": "ru-washer",
+    "pages": [
+      "Шайба М8: 60 шт."
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Шайба М8: 60 шт.",
+        "quantity": 60,
+        "unit": "ea",
+        "sku": "WASHER-M8-ZN"
+      }
+    ]
+  },
+  {
+    "id": "ru-stainless",
+    "pages": [
+      "Болт М8х30 нерж — 25 штук"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Болт М8х30 нерж — 25 штук",
+        "quantity": 25,
+        "unit": "ea",
+        "sku": "BOLT-M8-30-A2"
+      }
+    ]
+  },
+  {
+    "id": "ru-long-bolt",
+    "pages": [
+      "Болт М10×40 - 7 шт."
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Болт М10×40 - 7 шт.",
+        "quantity": 7,
+        "unit": "ea",
+        "sku": "BOLT-M10-40-ZN"
+      }
+    ]
+  },
+  {
+    "id": "ru-nut",
+    "pages": [
+      "Гайка шестигранная М8 — 10 штук"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Гайка шестигранная М8 — 10 штук",
+        "quantity": 10,
+        "unit": "ea",
+        "sku": "NUT-M8-ZN"
+      }
+    ]
+  },
+  {
+    "id": "ru-screw",
+    "pages": [
+      "Винт М5x20 - 1 коробка"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Винт М5x20 - 1 коробка",
+        "quantity": 1,
+        "unit": "box",
+        "sku": "SCREW-M5-20-ZN"
+      }
+    ]
+  },
+  {
+    "id": "ru-shared-alias",
+    "pages": [
+      "Болт М8×30 — 2 коробки"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Болт М8×30 — 2 коробки",
+        "quantity": 2,
+        "unit": "box",
+        "sku": ""
+      }
+    ]
+  },
+  {
+    "id": "ru-unknown",
+    "pages": [
+      "Гайка М12 — 11 шт."
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Гайка М12 — 11 шт.",
+        "quantity": 11,
+        "unit": "ea",
+        "sku": ""
+      }
+    ]
+  },
+  {
+    "id": "en-quantity-first",
+    "pages": [
+      "12 pcs of Washer M8"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "12 pcs of Washer M8",
+        "quantity": 12,
+        "unit": "ea",
+        "sku": "WASHER-M8-ZN"
+      }
+    ]
+  },
+  {
+    "id": "en-written-quantity",
+    "pages": [
+      "Please ship two boxes of Zinc bolt M8x30"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Please ship two boxes of Zinc bolt M8x30",
+        "quantity": 2,
+        "unit": "box",
+        "sku": "BOLT-M8-30-ZN"
+      }
+    ]
+  },
+  {
+    "id": "en-column",
+    "pages": [
+      "Description        Qty    UOM\nWasher M8        140      pieces"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Washer M8        140      pieces",
+        "quantity": 140,
+        "unit": "ea",
+        "sku": "WASHER-M8-ZN"
+      }
+    ]
+  },
+  {
+    "id": "en-inline-units",
+    "pages": [
+      "Hex nut M8 | qty 6 | unit ea"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Hex nut M8 | qty 6 | unit ea",
+        "quantity": 6,
+        "unit": "ea",
+        "sku": "NUT-M8-ZN"
+      }
+    ]
+  },
+  {
+    "id": "en-labels",
+    "pages": [
+      "Item: Machine screw M5×20 | ordered 28 pieces | price 0.10"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Item: Machine screw M5×20 | ordered 28 pieces | price 0.10",
+        "quantity": 28,
+        "unit": "ea",
+        "sku": "SCREW-M5-20-ZN"
+      }
+    ]
+  },
+  {
+    "id": "ru-quantity-first",
+    "pages": [
+      "24 шт. — шайба М8"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "24 шт. — шайба М8",
+        "quantity": 24,
+        "unit": "ea",
+        "sku": "WASHER-M8-ZN"
+      }
+    ]
+  },
+  {
+    "id": "ru-prose",
+    "pages": [
+      "Просим отгрузить гайку: Гайка М8, количество 80 штук."
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Просим отгрузить гайку: Гайка М8, количество 80 штук.",
+        "quantity": 80,
+        "unit": "ea",
+        "sku": "NUT-M8-ZN"
+      }
+    ]
+  },
+  {
+    "id": "ru-column",
+    "pages": [
+      "Наименование       Количество   Ед.\nВинт М5×20          33          шт."
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Винт М5×20          33          шт.",
+        "quantity": 33,
+        "unit": "ea",
+        "sku": "SCREW-M5-20-ZN"
+      }
+    ]
+  },
+  {
+    "id": "ru-no-order-quantity",
+    "pages": [
+      "Шайба М8, количество уточним"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Шайба М8, количество уточним",
+        "quantity": 0,
+        "unit": "",
+        "sku": "WASHER-M8-ZN"
+      }
+    ]
+  },
+  {
+    "id": "blank-order",
+    "pages": [
+      "Purchase order inquiry\nCall the buyer before placing an order"
+    ],
+    "want": []
+  },
+  {
+    "id": "ru-no-order",
+    "pages": [
+      "Прошу прислать прайс\nПозиции согласуем после звонка"
+    ],
+    "want": []
+  },
+  {
+    "id": "en-footer",
+    "pages": [
+      "Purchase order\nWasher M8 - 12 pcs\nTotal - 12 pcs"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Washer M8 - 12 pcs",
+        "quantity": 12,
+        "unit": "ea",
+        "sku": "WASHER-M8-ZN"
+      }
+    ]
+  },
+  {
+    "id": "en-two-skus",
+    "pages": [
+      "Washer M8 - 15 pcs\nHex nut M8 - 10 pcs"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Washer M8 - 15 pcs",
+        "quantity": 15,
+        "unit": "ea",
+        "sku": "WASHER-M8-ZN"
+      },
+      {
+        "page": 1,
+        "source": "Hex nut M8 - 10 pcs",
+        "quantity": 10,
+        "unit": "ea",
+        "sku": "NUT-M8-ZN"
+      }
+    ]
+  },
+  {
+    "id": "ru-two-pages",
+    "pages": [
+      "Заявка 432\nВинт М5×20 — 40 штук",
+      "Продолжение\nШайба М8 — 2 коробки"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Винт М5×20 — 40 штук",
+        "quantity": 40,
+        "unit": "ea",
+        "sku": "SCREW-M5-20-ZN"
+      },
+      {
+        "page": 2,
+        "source": "Шайба М8 — 2 коробки",
+        "quantity": 2,
+        "unit": "box",
+        "sku": "WASHER-M8-ZN"
+      }
+    ]
+  },
+  {
+    "id": "en-same-row-twice",
+    "pages": [
+      "Washer M8 - 6 pcs\nWasher M8 - 6 pcs"
+    ],
+    "want": [
+      {
+        "page": 1,
+        "source": "Washer M8 - 6 pcs",
+        "quantity": 6,
+        "unit": "ea",
+        "sku": "WASHER-M8-ZN"
+      },
+      {
+        "page": 1,
+        "source": "Washer M8 - 6 pcs",
+        "quantity": 6,
+        "unit": "ea",
+        "sku": "WASHER-M8-ZN"
+      }
+    ]
+  }
+]

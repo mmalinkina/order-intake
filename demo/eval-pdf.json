@@ -1,0 +1,12 @@
+[
+  {
+    "id": "po-1048-bilingual",
+    "pdf": "purchase-order.pdf",
+    "want": [
+      {"page": 1, "source": "Zinc bolt M8x30 - 2 boxes", "quantity": 2, "unit": "box", "sku": "BOLT-M8-30-ZN"},
+      {"page": 1, "source": "Washer M8 - 12 pcs", "quantity": 12, "unit": "ea", "sku": "WASHER-M8-ZN"},
+      {"page": 2, "source": "Болт М8×30 — 2 коробки", "quantity": 2, "unit": "box", "sku": ""},
+      {"page": 2, "source": "Гайка М8 — 40 штук", "quantity": 40, "unit": "ea", "sku": "NUT-M8-ZN"}
+    ]
+  }
+]
