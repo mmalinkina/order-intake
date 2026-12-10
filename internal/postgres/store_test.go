@@ -141,3 +141,25 @@ func TestDraftCanBeApprovedOnce(t *testing.T) {
 		t.Fatalf("approved draft = %+v, %v", got, err)
 	}
 }
+
+func TestWorkerSavesDraftFromPDF(t *testing.T) {
+	store := testStore(t)
+	ctx := t.Context()
+	pdf, err := os.ReadFile("../../demo/purchase-order.pdf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := store.Enqueue(ctx, "purchase-order.pdf", pdf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker := intake.Worker{Queue: store, Extractor: intake.Rules{}, Timeout: time.Second}
+	worked, err := worker.ProcessOne(ctx)
+	if err != nil || !worked {
+		t.Fatalf("process job: worked=%v err=%v", worked, err)
+	}
+	order, err := store.Get(ctx, id)
+	if err != nil || order.Status != intake.Ready || len(order.Lines) != 4 {
+		t.Fatalf("expected a ready draft with 4 lines, got %+v, err=%v", order, err)
+	}
+}
