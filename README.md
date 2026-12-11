@@ -19,3 +19,18 @@ The rules extractor understands rows such as the phrase “Washer M8 - 12 pcs”
 Run the document and catalogue tests with:
 
     go test ./internal/intake
+
+## Evaluation and regression detection
+
+The evaluator compares extracted rows against annotated orders. An exact match
+requires the correct source page, source text, quantity, unit, and suggested SKU.
+It records both document-level and row-level results, the number of incorrect
+SKU suggestions, and p95 extraction latency.
+
+A comparison uses the same annotated documents for both runs. It reports a
+regression when an exact order becomes incorrect and an improvement when an
+incorrect order becomes exact. A change in row order alone has no effect.
+
+Run the evaluation regression tests with:
+
+    go test ./internal/intake -run 'TestComparison|TestEvaluation'
