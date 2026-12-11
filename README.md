@@ -125,3 +125,10 @@ TEST_DATABASE_URL='postgres://intake:local-dev-only@127.0.0.1:55432/intake?sslmo
 The integration tests cover concurrent duplicate uploads, lease recovery and stale
 worker writes, approval, and the complete PDF-to-CSV flow. The Ollama adapter test
 uses a controlled HTTP response to check the request contract and evidence validation.
+
+### GitHub Actions
+
+CI runs on pull requests and pushes to main. It starts a temporary PostgreSQL
+service and sets TEST_DATABASE_URL so the storage tests and PDF-to-CSV workflow
+test run along with the unit tests. The workflow also runs go vet. The model
+adapter tests use simulated Ollama responses.
