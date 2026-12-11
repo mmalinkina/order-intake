@@ -1,53 +1,127 @@
 # Order Intake
 
-A Go project for routing wholesale purchase orders under time, cost and quality constraints.
+A Go service for a small wholesale distributor. Upload a purchase-order PDF, check the extracted lines against a hardware catalogue, approve the draft, and download an ERP-ready CSV. A bilingual synthetic order is included in [demo/purchase-order.pdf](demo/purchase-order.pdf).
 
-This first slice selects a route for an order. It uses a rules result after the caller validates it, considers a model call when the budget and deadline permit it, and otherwise recommends manual review. Every decision carries a reason so the caller can record it.
+## Run the demo
 
-Budget values use integer micro-units of one configured currency. The quote contains an upper bound on the model call cost. Its time allowance covers the call and downstream validation. The caller computes the remaining time from the order deadline, including time already spent in the queue. The routing decision uses a budget snapshot. The executor will still need to reserve the quoted amount atomically before contacting a provider.
+```sh
+docker compose up --build
+```
 
-Run the policy tests with:
+Open [localhost:8080](http://127.0.0.1:8080). The default rules engine runs without a model or API key.
 
-    go test ./...
+1. Upload `demo/purchase-order.pdf` and refresh the order status if the worker is still running.
+2. Upload the same file again. Both uploads lead to the same order ID.
+3. Review the four rows. The Russian M8×30 bolt description matches two catalogue entries. For the demo, assume the customer confirmed zinc plating and choose `BOLT-M8-30-ZN`.
+4. Check the confirmation box, approve, and download the CSV. Two boxes of zinc M8×30 bolts equal 100 pieces. Stainless M8×30 bolts are sold in pieces because the catalogue has no box size for that SKU.
 
-## Purchase-order input
+You can also run the service directly with Go 1.24 or newer and a running PostgreSQL instance. Create an empty database named `order_intake` using your local PostgreSQL role, then run:
 
-The reader extracts page text from searchable PDFs with explicit document size, page count, and extracted-text limits. The bilingual fixture in [demo/purchase-order.pdf](demo/purchase-order.pdf) covers English and Russian order lines.
+```sh
+DATABASE_URL='postgres:///order_intake?host=localhost&sslmode=disable' \
+  go run ./cmd/order-intake serve
+```
 
-The rules extractor understands rows such as the phrase “Washer M8 - 12 pcs”. It retains each source line and page number. The catalogue suggests a SKU only for a unique match and converts confirmed box quantities into pieces when the catalogue defines the pack size. Ambiguous product descriptions are left for operator review.
+For PostgreSQL started with `docker compose up -d db`, use
+`postgres://intake:local-dev-only@127.0.0.1:55432/intake?sslmode=disable`
+as the database URL. The service creates its schema on startup.
 
-Run the document and catalogue tests with:
+## Use Ollama and measure the result
 
-    go test ./internal/intake
+Run Ollama locally and download the model:
 
-## Evaluation and regression detection
+```sh
+ollama pull qwen2.5:3b
+```
 
-The evaluator compares extracted rows against annotated orders. An exact match
-requires the correct source page, source text, quantity, unit, and suggested SKU.
-It records both document-level and row-level results, the number of incorrect
-SKU suggestions, and p95 extraction latency.
+Set `EXTRACTOR=ollama` when starting the Go service. Its defaults are
+`OLLAMA_URL=http://127.0.0.1:11434` and `OLLAMA_MODEL=qwen2.5:3b`.
+For the Compose app on Docker Desktop, use `EXTRACTOR=ollama docker compose up --build`.
+The Compose default is `http://host.docker.internal:11434`. Use a reachable
+`OLLAMA_URL` override if your runtime uses a different host address.
 
-A comparison uses the same annotated documents for both runs. It reports a
-regression when an exact order becomes incorrect and an improvement when an
-incorrect order becomes exact. A change in row order alone has no effect.
+Run both extractors on the same 33 annotated Russian and English text examples:
 
-Run the evaluation regression tests with:
+```sh
+go run ./cmd/order-intake evaluate -engine both
+```
 
-    go test ./internal/intake -run 'TestComparison|TestEvaluation'
+Use `-engine rules` for the offline baseline. On the included dataset the rules engine
+matches **23 of 33 documents and 25 of 34 expected rows**. A row is exact when its page,
+source text, quantity, unit, and suggested SKU agree with the annotation. An empty
+expected SKU means the operator should choose a product. The report lists document
+mismatches and prints incorrect SKU suggestions, extraction errors, and p95 latency.
 
-### Run an evaluation
+The main dataset is synthetic and begins at extracted PDF text. The manifest at
+[demo/eval-pdf.json](demo/eval-pdf.json) starts from the bilingual sample PDF.
+Each example in an evaluation manifest can reference a local `pdf` beside the
+manifest or include pre-extracted `pages`. Both engines receive the same pages.
 
-Run the offline rules baseline against the included PDF:
+## Compare a model candidate with the baseline
 
-    go run ./cmd/order-intake evaluate -engine rules -data demo/eval-pdf.json
+Set `OLLAMA_MODEL` to the candidate model already installed in Ollama. With the
+baseline model also installed, run:
 
-For a comparison, start local Ollama and install both chosen model tags. Set
-OLLAMA_MODEL to the candidate and pass the baseline tag explicitly:
+```sh
+go run ./cmd/order-intake evaluate -engine ollama \
+  -baseline-model qwen2.5:3b -data demo/eval-pdf.json
+```
 
-    OLLAMA_MODEL=qwen2.5:7b go run ./cmd/order-intake evaluate -engine ollama -baseline-model qwen2.5:3b -data demo/eval-pdf.json -json
+The comparison lists changed orders and shows the expected, baseline, and candidate
+rows with page numbers, evidence, quantities, units, and suggested SKUs. A document
+regresses when it changes from an exact match to a mismatch. Add `-json` to record
+both runs and their differences for analysis. Latency measures extraction after
+the PDF text is available. The included PDF exercises the comparison workflow;
+broader accuracy estimates require a separate representative dataset.
 
-The manifest accepts either a PDF path relative to the manifest or extracted
-pages for each document. The JSON report includes both runs and the changed
-orders. Latency measures extraction after PDF text is available. The included
-fixtures demonstrate the workflow. A representative corpus is needed for
-claims about model quality.
+## What to read first
+
+| Code | Responsibility |
+| --- | --- |
+| [internal/intake](internal/intake) | PDF text, evidence checks, extraction adapters, catalogue rules, evaluation |
+| [internal/postgres](internal/postgres) | Durable queue, lease ownership, duplicate detection, approval |
+| [internal/web](internal/web) | Upload, operator review, original PDF download, CSV export |
+| [cmd/order-intake](cmd/order-intake) | Configuration, HTTP server and worker lifecycle, evaluation CLI |
+
+## Architecture decisions
+
+- **Keep the queue and orders in PostgreSQL.** The worker takes a short lease
+  using `FOR UPDATE SKIP LOCKED` and extracts outside the transaction. The attempt
+  number and lease expiry guard each result write. This keeps the deployment to
+  one database. It also makes job polling and lease recovery part of the database
+  workload. Work is delivered at least once, so a failed attempt may repeat a
+  model call. The unique PDF hash and atomic approval protect the saved order.
+- **Let the model propose lines and keep catalogue decisions in Go.** Go checks
+  each quoted line against its PDF page, matches catalogue aliases, and applies
+  packaging rules. The operator checks completeness and resolves ambiguity before
+  export. Manual review takes time and catches cases that schema validation alone
+  cannot resolve, such as a skipped PDF row or a quantity taken from the wrong field.
+- **Keep a reproducible rules baseline.** The current CLI measures exact rows,
+  wrong SKU suggestions and latency on the same fixtures for each extractor. The
+  service runs the configured extractor with a per-attempt deadline. The synthetic
+  evaluation measures extraction and catalogue matching on sample text. The
+  separate integration suite exercises persistence, recovery, and review.
+
+This is a local, single-catalogue demo for trusted text PDFs. The input limits are 5 MiB, 12 pages and 50 order rows. The model path accepts Russian and English
+text. The rules path recognises lines such as `Washer M8 - 12 pcs`. Original PDFs
+and approved line data are stored in PostgreSQL. `docker compose down` stops the
+containers and preserves the data volume.
+
+## Tests
+
+```sh
+go test ./...
+go vet ./...
+```
+
+Run the integration suite against a PostgreSQL role with permission to create
+schemas in a scratch database. The suite creates and drops its own isolated schemas.
+
+```sh
+TEST_DATABASE_URL='postgres://intake:local-dev-only@127.0.0.1:55432/intake?sslmode=disable' \
+  go test -race -count=1 ./...
+```
+
+The integration tests cover concurrent duplicate uploads, lease recovery and stale
+worker writes, approval, and the complete PDF-to-CSV flow. The Ollama adapter test
+uses a controlled HTTP response to check the request contract and evidence validation.
