@@ -103,7 +103,7 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 
 	srv := &http.Server{
 		Addr:              env("HTTP_ADDR", "127.0.0.1:8080"),
-		Handler:           web.New(store, intake.DemoCatalog(), logger, name),
+		Handler:           web.New(store, intake.DemoCatalog(), logger),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      20 * time.Second,

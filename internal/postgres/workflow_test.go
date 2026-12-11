@@ -26,7 +26,7 @@ func TestPDFUploadReviewAndCSVExport(t *testing.T) {
 		t.Fatal(err)
 	}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	handler := web.New(store, intake.DemoCatalog(), logger, "Rules")
+	handler := web.New(store, intake.DemoCatalog(), logger)
 	upload := func() string {
 		t.Helper()
 		var body bytes.Buffer
@@ -71,7 +71,7 @@ func TestPDFUploadReviewAndCSVExport(t *testing.T) {
 	}
 	draft := request(http.MethodGet, path, nil)
 	if draft.Code != http.StatusOK || !strings.Contains(draft.Body.String(), "Болт М8×30 — 2 коробки") ||
-		!strings.Contains(draft.Body.String(), "Several products match.") {
+		!strings.Contains(draft.Body.String(), "Several products match this line") {
 		t.Fatalf("draft did not expose the ambiguous source row: %d", draft.Code)
 	}
 	if response := request(http.MethodGet, path+"/export.csv", nil); response.Code != http.StatusConflict {

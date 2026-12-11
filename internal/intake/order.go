@@ -99,7 +99,7 @@ func (c Catalog) Review(line Line) Review {
 
 	switch len(review.Candidates) {
 	case 0:
-		review.Note = "No exact catalogue match. Select a product after checking the PDF."
+		review.Note = "Check the PDF and select the product from the catalogue"
 	case 1:
 		review.SuggestedSKU = review.Candidates[0].SKU
 		_, err := c.Resolve(Decision{review.SuggestedSKU, line.Quantity, line.Unit})
@@ -107,7 +107,7 @@ func (c Catalog) Review(line Line) Review {
 			review.Note = err.Error()
 		}
 	default:
-		review.Note = "Several products match. Check the original description before selecting a SKU."
+		review.Note = "Several products match this line"
 	}
 	return review
 }

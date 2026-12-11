@@ -33,7 +33,6 @@ type server struct {
 	repo    repository
 	catalog intake.Catalog
 	logger  *slog.Logger
-	mode    string
 }
 
 type formRow struct {
@@ -47,10 +46,10 @@ type view struct {
 	Rows    []formRow
 	Catalog intake.Catalog
 	Error   string
-	Mode    string
 }
 
 var pages = template.Must(template.New("pages").Funcs(template.FuncMap{
+	"trimPeriod": func(value string) string { return strings.TrimSuffix(value, ".") },
 	"status": func(status intake.Status) string {
 		if status == intake.Ready {
 			return "Needs review"
@@ -59,8 +58,8 @@ var pages = template.Must(template.New("pages").Funcs(template.FuncMap{
 	},
 }).Parse(pageHTML))
 
-func New(repo repository, catalog intake.Catalog, logger *slog.Logger, mode string) http.Handler {
-	s := server{repo: repo, catalog: catalog, logger: logger, mode: mode}
+func New(repo repository, catalog intake.Catalog, logger *slog.Logger) http.Handler {
+	s := server{repo: repo, catalog: catalog, logger: logger}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.home)
 	mux.HandleFunc("GET /styles.css", func(w http.ResponseWriter, _ *http.Request) {
@@ -77,11 +76,11 @@ func New(repo repository, catalog intake.Catalog, logger *slog.Logger, mode stri
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Cache-Control", "no-store")
 		if !localHost(r.Host) {
-			http.Error(w, "Open Order Intake on localhost.", http.StatusForbidden)
+			http.Error(w, "Open Order Intake on localhost", http.StatusForbidden)
 			return
 		}
 		if r.Method == http.MethodPost && !sameOrigin(r) {
-			http.Error(w, "Submit the form from the Order Intake page.", http.StatusForbidden)
+			http.Error(w, "Submit the form from the Order Intake page", http.StatusForbidden)
 			return
 		}
 		mux.ServeHTTP(w, r)
@@ -113,7 +112,6 @@ func sameOrigin(r *http.Request) bool {
 }
 
 func (s server) render(w http.ResponseWriter, status int, name string, data view) {
-	data.Mode = s.mode
 	var body bytes.Buffer
 	if err := pages.ExecuteTemplate(&body, name, data); err != nil {
 		s.respondError(w, err)
@@ -127,12 +125,12 @@ func (s server) render(w http.ResponseWriter, status int, name string, data view
 func (s server) respondError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, intake.ErrNotFound):
-		http.Error(w, "Order not found.", http.StatusNotFound)
+		http.Error(w, "Order not found", http.StatusNotFound)
 	case errors.Is(err, intake.ErrConflict):
 		http.Error(w, err.Error(), http.StatusConflict)
 	default:
 		s.logger.Error("HTTP request failed", "error", err)
-		http.Error(w, "The order service could not complete this request.", http.StatusInternalServerError)
+		http.Error(w, "The order service could not complete this request", http.StatusInternalServerError)
 	}
 }
 
@@ -244,7 +242,7 @@ func (s server) approve(w http.ResponseWriter, r *http.Request) {
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 32<<10)
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Invalid review form.", http.StatusBadRequest)
+		http.Error(w, "Invalid review form", http.StatusBadRequest)
 		return
 	}
 
@@ -301,7 +299,7 @@ func (s server) export(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if order.Status != intake.Approved {
-		http.Error(w, "Approve the order before exporting.", http.StatusConflict)
+		http.Error(w, "Approve the order before exporting", http.StatusConflict)
 		return
 	}
 	rows := [][]string{{"order_id", "sku", "quantity", "unit", "total_pieces"}}

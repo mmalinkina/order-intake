@@ -12,7 +12,6 @@ const pageHTML = `{{define "head"}}<!doctype html>
 <header class="masthead">
   <div class="wrap masthead-inner">
     <a class="brand" href="/">Order Intake</a>
-    <span class="mode">{{.Mode}} extraction</span>
   </div>
 </header>
 {{end}}
@@ -21,14 +20,14 @@ const pageHTML = `{{define "head"}}<!doctype html>
 <main class="wrap">
   <h1>Incoming orders</h1>
   <section class="panel upload" aria-labelledby="upload-title">
-    <div><h2 id="upload-title">New purchase order</h2><p>Choose a searchable PDF up to 5 MB.</p></div>
+    <div><h2 id="upload-title">New purchase order</h2><p>Choose a searchable PDF up to 5 MB</p></div>
     <form method="post" action="/orders" enctype="multipart/form-data">
       <label class="sr-only" for="pdf">Purchase order PDF</label>
       <input id="pdf" type="file" name="pdf" accept="application/pdf,.pdf" required>
       <button>Upload PDF</button>
     </form>
   </section>
-  {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+  {{if .Error}}<p class="error" role="alert">{{trimPeriod .Error}}</p>{{end}}
   {{if .Orders}}
   <section class="panel table-scroll" aria-label="Recent orders">
     <table>
@@ -40,7 +39,7 @@ const pageHTML = `{{define "head"}}<!doctype html>
       {{end}}</tbody>
     </table>
   </section>
-  {{else}}<p class="empty">Uploaded orders will appear here.</p>{{end}}
+  {{else}}<p class="empty">Uploaded orders will appear here</p>{{end}}
 </main>
 </body></html>
 {{end}}
@@ -57,20 +56,20 @@ const pageHTML = `{{define "head"}}<!doctype html>
     {{if eq .Order.Status "approved"}}<a class="button" href="/orders/{{.Order.ID}}/export.csv">Download CSV</a>{{end}}
     {{if or (eq .Order.Status "queued") (eq .Order.Status "processing")}}<a class="secondary" href="/orders/{{.Order.ID}}">Refresh status</a>{{end}}
   </div>
-  {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
-  {{if .Order.LastError}}<p class="error" role="status">{{.Order.LastError}}</p>{{end}}
+  {{if .Error}}<p class="error" role="alert">{{trimPeriod .Error}}</p>{{end}}
+  {{if .Order.LastError}}<p class="error" role="status">{{trimPeriod .Order.LastError}}</p>{{end}}
 
   {{if eq .Order.Status "ready"}}
   <section aria-labelledby="review-title">
     <h2 id="review-title">Review extracted lines</h2>
-    <p>Check each quantity, unit and SKU against the original PDF. Make sure every requested item is present.</p>
+    <p>Check that all items, SKUs, quantities and units match the original PDF</p>
     <form method="post" action="/orders/{{.Order.ID}}/approve">
       {{range $index, $row := .Rows}}
       <fieldset class="panel line">
         <legend>PDF page {{$row.Page}}</legend>
         <p class="source" dir="auto">{{$row.Source}}</p>
-        {{if $row.Note}}<p class="note">{{$row.Note}}
-          {{if $row.Candidates}} <span>Matches: {{range $i, $candidate := $row.Candidates}}{{if $i}}, {{end}}{{$candidate.SKU}}{{end}}.</span>{{end}}
+        {{if $row.Note}}<p class="note">{{trimPeriod $row.Note}}
+          {{if $row.Candidates}} <span>Matches: {{range $i, $candidate := $row.Candidates}}{{if $i}}, {{end}}{{$candidate.SKU}}{{end}}</span>{{end}}
         </p>{{end}}
         <div class="fields">
           <label>SKU
@@ -93,7 +92,7 @@ const pageHTML = `{{define "head"}}<!doctype html>
       </fieldset>
       {{end}}
       <div class="actions approval">
-        <label><input type="checkbox" name="checked" value="yes" required> I checked every row against the original PDF.</label>
+        <label><input type="checkbox" name="checked" value="yes" required> I checked every row against the original PDF</label>
         <button>Approve order</button>
       </div>
     </form>
@@ -108,9 +107,9 @@ const pageHTML = `{{define "head"}}<!doctype html>
     </table>
   </section>
   {{else if eq .Order.Status "processing"}}
-  <p>The worker is extracting order lines. Attempt {{.Order.Attempt}} of 3.</p>
+  <p>Reading the PDF · attempt {{.Order.Attempt}} of 3</p>
   {{else if eq .Order.Status "queued"}}
-  <p>The PDF is waiting for the worker.</p>
+  <p>Waiting to read the PDF</p>
   {{end}}
 </main>
 </body></html>
@@ -140,8 +139,7 @@ main { padding: clamp(2rem, 6vw, 4rem) 0 3rem; }
 .masthead { border-bottom: 1px solid var(--rule); background: var(--panel); }
 .masthead-inner { min-height: 4.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .brand { color: var(--ink); font-size: 1.15rem; font-weight: 720; text-decoration: none; }
-.mode, .subtle, p { color: var(--muted); }
-.mode { font-size: .88rem; }
+.subtle, p { color: var(--muted); }
 h1, h2, p { margin: 0; }
 h1 { margin-bottom: 1.65rem; font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -.052em; line-height: 1.13; overflow-wrap: anywhere; }
 h2 { font-size: 1.27rem; letter-spacing: -.02em; margin-bottom: .35rem; }
@@ -182,7 +180,9 @@ legend { padding: 0 .4rem; color: var(--muted); font-size: .9rem; }
 .fields { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr); gap: .8rem; margin-top: .75rem; }
 .fields label { display: grid; gap: .2rem; font-size: .88rem; color: var(--muted); }
 .fields input, .fields select { width: 100%; min-height: 2.65rem; padding: .35rem .5rem; border: 1px solid #90a395; border-radius: .3rem; background: white; }
-.approval { justify-content: space-between; }
+.approval { justify-content: flex-end; gap: .75rem 1rem; }
+.approval label { display: flex; align-items: flex-start; gap: .5rem; }
+@media (max-width: 610px) { .approval { flex-direction: column; align-items: stretch; } }
 .approval input { accent-color: var(--leaf); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 610px) {
