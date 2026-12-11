@@ -21,6 +21,9 @@ services:
     environment:
       DATABASE_URL: postgres://intake:local-dev-only@db:5432/intake?sslmode=disable
       HTTP_ADDR: 0.0.0.0:8080
+      MODEL_BUDGET_MICROS: ${MODEL_BUDGET_MICROS:-0}
+      MODEL_CALL_COST_MICROS: ${MODEL_CALL_COST_MICROS:-0}
+      MODEL_TIMEOUT: ${MODEL_TIMEOUT:-15s}
       EXTRACTOR: ${EXTRACTOR:-rules}
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}

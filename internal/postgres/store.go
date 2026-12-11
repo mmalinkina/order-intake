@@ -92,12 +92,31 @@ func (s *Store) Claim(ctx context.Context, duration time.Duration) (*intake.Job,
 	return &job, nil
 }
 
-func (s *Store) Complete(ctx context.Context, job intake.Job, lines []intake.Line) error {
+func (s *Store) ReserveModelCall(ctx context.Context, job intake.Job, budget, cost int64) (bool, error) {
+	if cost < 0 || budget < cost {
+		return false, nil
+	}
 	tag, err := s.Pool.Exec(ctx, `
-		UPDATE orders SET status = 'ready', lines = $3, lease_until = NULL, last_error = ''
+  UPDATE orders
+  SET model_reserved_micros = model_reserved_micros + $3,
+      model_reserved_attempt = $2
+  WHERE id = $1 AND attempts = $2 AND status = 'processing'
+    AND lease_until > statement_timestamp() AND model_reserved_attempt < $2
+    AND model_reserved_micros <= $4::bigint - $3::bigint
+ `, job.ID, job.Attempt, cost, budget)
+	return tag.RowsAffected() == 1, err
+}
+
+func (s *Store) Complete(ctx context.Context, job intake.Job, lines []intake.Line) error {
+	return s.CompleteForReview(ctx, job, lines, "")
+}
+
+func (s *Store) CompleteForReview(ctx context.Context, job intake.Job, lines []intake.Line, warning string) error {
+	tag, err := s.Pool.Exec(ctx, `
+		UPDATE orders SET status = 'ready', lines = $3, lease_until = NULL, last_error = $4
 		WHERE id = $1 AND attempts = $2 AND status = 'processing'
 			AND lease_until > statement_timestamp()
-	`, job.ID, job.Attempt, lines)
+	`, job.ID, job.Attempt, lines, warning)
 	if err == nil && tag.RowsAffected() == 0 {
 		return intake.ErrLeaseLost
 	}

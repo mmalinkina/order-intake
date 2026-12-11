@@ -20,6 +20,10 @@ const schema = `CREATE TABLE IF NOT EXISTS orders (
     CHECK ((status = 'approved') = (approved_lines IS NOT NULL AND approved_at IS NOT NULL))
 );
 
+ALTER TABLE orders
+    ADD COLUMN IF NOT EXISTS model_reserved_micros bigint NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS model_reserved_attempt integer NOT NULL DEFAULT 0;
+
 CREATE INDEX IF NOT EXISTS orders_queue_idx ON orders (run_after, id) WHERE status = 'queued';
 CREATE INDEX IF NOT EXISTS orders_lease_idx ON orders (lease_until) WHERE status = 'processing';
 `

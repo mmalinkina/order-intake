@@ -40,6 +40,19 @@ For the Compose app on Docker Desktop, use `EXTRACTOR=ollama docker compose up -
 The Compose default is `http://host.docker.internal:11434`. Use a reachable
 `OLLAMA_URL` override if your runtime uses a different host address.
 
+The Ollama worker reserves a configured maximum cost before each model call.
+Set MODEL_BUDGET_MICROS to the per-order cap and MODEL_CALL_COST_MICROS to the
+estimated maximum in the same integer micro-units. Both default to zero for
+local Ollama. A reservation counts against the order across retries and stays
+charged against the cap when usage is unknown. This is a conservative estimate
+and does not use a provider billing feed.
+
+MODEL_TIMEOUT defaults to 15s. If the model times out, the worker creates a
+draft using the rules extractor and warns the operator to compare it with the
+original PDF. It does not retry the timed-out model call. If rules cannot
+prepare a draft, the order shows the failure and keeps the original PDF
+available for download. Budget exhaustion uses the same fallback.
+
 Run both extractors on the same 33 annotated Russian and English text examples:
 
 ```sh

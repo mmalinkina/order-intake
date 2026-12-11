@@ -40,6 +40,8 @@ type Order struct {
 }
 
 type Queue interface {
+	ReserveModelCall(context.Context, Job, int64, int64) (bool, error)
+	CompleteForReview(context.Context, Job, []Line, string) error
 	Claim(context.Context, time.Duration) (*Job, error)
 	Complete(context.Context, Job, []Line) error
 	Fail(context.Context, Job, string, bool) error
