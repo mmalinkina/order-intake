@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -84,9 +85,27 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 	if dsn == "" {
 		return errors.New("set DATABASE_URL to a PostgreSQL connection URL")
 	}
-	extractor, name, err := engine(env("EXTRACTOR", "rules"), "")
+	mode := env("EXTRACTOR", "rules")
+	extractor, name, err := engine(mode, "")
 	if err != nil {
 		return err
+	}
+
+	var model *intake.ModelLimits
+	if mode == "ollama" {
+		budget, err := strconv.ParseInt(env("MODEL_BUDGET_MICROS", "0"), 10, 64)
+		if err != nil || budget < 0 {
+			return errors.New("MODEL_BUDGET_MICROS must be a non-negative integer")
+		}
+		cost, err := strconv.ParseInt(env("MODEL_CALL_COST_MICROS", "0"), 10, 64)
+		if err != nil || cost < 0 {
+			return errors.New("MODEL_CALL_COST_MICROS must be a non-negative integer")
+		}
+		timeout, err := time.ParseDuration(env("MODEL_TIMEOUT", "15s"))
+		if err != nil || timeout <= 0 || timeout >= jobTimeout {
+			return errors.New("MODEL_TIMEOUT must be positive and shorter than the job timeout")
+		}
+		model = &intake.ModelLimits{BudgetMicros: budget, CallCostMicros: cost, Timeout: timeout}
 	}
 
 	startCtx, cancelStart := context.WithTimeout(ctx, 10*time.Second)
@@ -112,7 +131,7 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 
 	workerCtx, cancelWorker := context.WithCancel(ctx)
 	defer cancelWorker()
-	worker := intake.Worker{Queue: store, Extractor: extractor, Logger: logger, Timeout: jobTimeout}
+	worker := intake.Worker{Queue: store, Extractor: extractor, Logger: logger, Timeout: jobTimeout, Model: model}
 	workerDone := make(chan struct{})
 	go func() {
 		defer close(workerDone)
