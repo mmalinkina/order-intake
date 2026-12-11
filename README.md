@@ -34,3 +34,20 @@ incorrect order becomes exact. A change in row order alone has no effect.
 Run the evaluation regression tests with:
 
     go test ./internal/intake -run 'TestComparison|TestEvaluation'
+
+### Run an evaluation
+
+Run the offline rules baseline against the included PDF:
+
+    go run ./cmd/order-intake evaluate -engine rules -data demo/eval-pdf.json
+
+For a comparison, start local Ollama and install both chosen model tags. Set
+OLLAMA_MODEL to the candidate and pass the baseline tag explicitly:
+
+    OLLAMA_MODEL=qwen2.5:7b go run ./cmd/order-intake evaluate -engine ollama -baseline-model qwen2.5:3b -data demo/eval-pdf.json -json
+
+The manifest accepts either a PDF path relative to the manifest or extracted
+pages for each document. The JSON report includes both runs and the changed
+orders. Latency measures extraction after PDF text is available. The included
+fixtures demonstrate the workflow. A representative corpus is needed for
+claims about model quality.
