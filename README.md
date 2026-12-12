@@ -87,6 +87,53 @@ both runs and their differences for analysis. Latency measures extraction after
 the PDF text is available. The included PDF exercises the comparison workflow;
 broader accuracy estimates require a separate representative dataset.
 
+## Real-model benchmark
+
+Runs on 11–12 December 2026 used Ollama 0.40.21 on an Apple M4 with 16 GB of RAM.
+Both Qwen2.5 models used Q4_K_M weights, temperature 0, and the same seven
+synthetic searchable PDFs with 22 annotated order rows. The PDFs include English
+and Russian orders, quantity-first lines, labelled fields, and ambiguous SKUs.
+
+| Extractor | PDFs accepted | Exact PDFs | Exact rows | p95 extraction time |
+| --- | ---: | ---: | ---: | ---: |
+| Rules | 7/7 | 4/7 | 14/22 | 0.11 ms |
+| Qwen2.5 0.5B, quoted text | 0/7 | 0/7 | 0/22 | 2.47 s |
+| Qwen2.5 0.5B, numbered lines | 3/7 | 0/7 | 0/22 | 3.57 s |
+| Qwen2.5 1.5B, quoted text | 1/7 | 0/7 | 0/22 | 7.29 s |
+| Qwen2.5 1.5B, numbered lines | 4/7 | 0/7 | 5/22 | 2.88 s |
+
+The updated adapter sends numbered PDF lines and restores the original page and
+text from each ID. It rejects unknown and repeated IDs and still checks that the
+product name occurs on the cited line. Both models completed three more PDFs
+without a validation error. The 1.5B model produced five exact rows. It also
+returned an order header as an extra item in every accepted PDF, which helped
+keep the exact-document score at zero.
+
+An accepted PDF is one for which extraction returned without error. An exact
+PDF has every annotated row correct and zero extra rows. The benchmark measures
+the full extractor on a small synthetic sample. Latency starts after PDF text
+extraction and includes the first model load. At seven samples, p95 is the
+slowest observed run.
+
+With Ollama running locally, reproduce the numbered-line comparison from the repository root.
+
+```sh
+ollama pull qwen2.5:0.5b
+ollama pull qwen2.5:1.5b
+go run ./cmd/order-intake evaluate -engine rules -data demo/benchmark/manifest.json
+OLLAMA_MODEL=qwen2.5:1.5b go run ./cmd/order-intake evaluate \
+  -engine ollama -baseline-model qwen2.5:0.5b -data demo/benchmark/manifest.json -json
+```
+
+The measured model comparison returned exit code 1 after writing its JSON
+report because some documents failed extraction. Model digest prefixes were
+a8b0c5157701 (0.5B) and 65ec06548149 (1.5B).
+
+[PDF manifest and annotations](demo/benchmark/manifest.json) ·
+[Rules report](demo/benchmark/rules-results.json) ·
+[Quoted-text report](demo/benchmark/ollama-results.json) ·
+[Numbered-line report](demo/benchmark/line-id-results.json)
+
 ## What to read first
 
 | Code | Responsibility |
