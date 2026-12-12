@@ -7,8 +7,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-
-	"github.com/mmalinkina/order-intake/internal/intake"
 )
 
 func TestEvaluateComparesTwoModelResponsesOnSamePDF(t *testing.T) {
@@ -38,13 +36,29 @@ func TestEvaluateComparesTwoModelResponsesOnSamePDF(t *testing.T) {
 			return
 		}
 
-		payload, err := json.Marshal(struct {
-			Lines []intake.Line `json:"lines"`
-		}{Lines: []intake.Line{
-			{Page: 1, Source: "Zinc bolt M8x30 - 2 boxes", Item: "Zinc bolt M8x30", Quantity: quantity, Unit: "boxes"},
-			{Page: 1, Source: "Washer M8 - 12 pcs", Item: "Washer M8", Quantity: 12, Unit: "pcs"},
-			{Page: 2, Source: "Болт М8×30 — 2 коробки", Item: "Болт М8×30", Quantity: 2, Unit: "коробки"},
-			{Page: 2, Source: "Гайка М8 — 40 штук", Item: "Гайка М8", Quantity: 40, Unit: "штук"},
+		var source []struct {
+			ID   int    `json:"line_id"`
+			Text string `json:"text"`
+		}
+		if err := json.Unmarshal([]byte(req.Messages[1].Content), &source); err != nil {
+			http.Error(w, "expected numbered PDF lines", http.StatusBadRequest)
+			return
+		}
+		ids := make(map[string]int, len(source))
+		for _, line := range source {
+			ids[line.Text] = line.ID
+		}
+		type extractedRow struct {
+			ID       int    `json:"line_id"`
+			Item     string `json:"item"`
+			Quantity int    `json:"quantity"`
+			Unit     string `json:"unit"`
+		}
+		payload, err := json.Marshal(map[string][]extractedRow{"lines": {
+			{ids["Zinc bolt M8x30 - 2 boxes"], "Zinc bolt M8x30", quantity, "boxes"},
+			{ids["Washer M8 - 12 pcs"], "Washer M8", 12, "pcs"},
+			{ids["Болт М8×30 — 2 коробки"], "Болт М8×30", 2, "коробки"},
+			{ids["Гайка М8 — 40 штук"], "Гайка М8", 40, "штук"},
 		}})
 		if err != nil {
 			http.Error(w, "bad answer", http.StatusInternalServerError)

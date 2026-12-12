@@ -4,6 +4,9 @@ A Go service for a small wholesale distributor. Upload a purchase-order PDF, che
 
 ## Run the demo
 
+Requirements: Docker with the Compose plugin and free local ports 8080 and 55432.
+Clone the repository and run the following from its root.
+
 ```sh
 docker compose up --build
 ```
@@ -14,6 +17,9 @@ Open [localhost:8080](http://127.0.0.1:8080). The default rules engine runs with
 2. Upload the same file again. Both uploads lead to the same order ID.
 3. Review the four rows. The Russian M8×30 bolt description matches two catalogue entries. For the demo, assume the customer confirmed zinc plating and choose `BOLT-M8-30-ZN`.
 4. Check the confirmation box, approve, and download the CSV. Two boxes of zinc M8×30 bolts equal 100 pieces. Stainless M8×30 bolts are sold in pieces because the catalogue has no box size for that SKU.
+
+The CSV contains `order_id`, `sku`, `quantity`, `unit`, and `total_pieces`.
+The original quantity and unit are retained alongside the calculated piece count.
 
 You can also run the service directly with Go 1.24 or newer and a running PostgreSQL instance. Create an empty database named `order_intake` using your local PostgreSQL role, then run:
 
@@ -26,7 +32,7 @@ For PostgreSQL started with `docker compose up -d db`, use
 `postgres://intake:local-dev-only@127.0.0.1:55432/intake?sslmode=disable`
 as the database URL. The service creates its schema on startup.
 
-## Use Ollama and measure the result
+## Optional model extraction
 
 Run Ollama locally and download the model:
 
@@ -40,18 +46,24 @@ For the Compose app on Docker Desktop, use `EXTRACTOR=ollama docker compose up -
 The Compose default is `http://host.docker.internal:11434`. Use a reachable
 `OLLAMA_URL` override if your runtime uses a different host address.
 
-The Ollama worker reserves a configured maximum cost before each model call.
-Set MODEL_BUDGET_MICROS to the per-order cap and MODEL_CALL_COST_MICROS to the
-estimated maximum in the same integer micro-units. Both default to zero for
-local Ollama. A reservation counts against the order across retries and stays
-charged against the cap when usage is unknown. This is a conservative estimate
-and does not use a provider billing feed.
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `EXTRACTOR` | `rules` | Select `rules` or `ollama` for the worker |
+| `MODEL_BUDGET_MICROS` | `0` | Maximum reserved cost per order |
+| `MODEL_CALL_COST_MICROS` | `0` | Estimated upper cost per call in the same integer micro-units |
+| `MODEL_TIMEOUT` | `15s` | Per-call limit, shorter than the two-minute processing deadline |
 
-MODEL_TIMEOUT defaults to 15s. If the model times out, the worker creates a
-draft using the rules extractor and warns the operator to compare it with the
-original PDF. It does not retry the timed-out model call. If rules cannot
-prepare a draft, the order shows the failure and keeps the original PDF
-available for download. Budget exhaustion uses the same fallback.
+The worker reserves the estimate before each call. Reservations count against
+the order across retries, including when actual usage is unknown. A zero-cost
+estimate lets local Ollama run with a zero budget. The limit uses configured
+estimates rather than provider billing data.
+
+If the model times out or the budget is exhausted, the worker tries the rules
+extractor and marks the draft for manual review. If the rules extractor cannot
+prepare a draft, the order shows the failure and the original PDF remains
+available for download.
+
+## Evaluate extraction
 
 Run both extractors on the same 33 annotated Russian and English text examples:
 
@@ -70,14 +82,14 @@ The main dataset is synthetic and begins at extracted PDF text. The manifest at
 Each example in an evaluation manifest can reference a local `pdf` beside the
 manifest or include pre-extracted `pages`. Both engines receive the same pages.
 
-## Compare a model candidate with the baseline
+### Compare a model candidate with the baseline
 
 Set `OLLAMA_MODEL` to the candidate model already installed in Ollama. With the
 baseline model also installed, run:
 
 ```sh
-go run ./cmd/order-intake evaluate -engine ollama \
-  -baseline-model qwen2.5:3b -data demo/eval-pdf.json
+OLLAMA_MODEL=qwen2.5:1.5b go run ./cmd/order-intake evaluate -engine ollama \
+  -baseline-model qwen2.5:0.5b -data demo/eval-pdf.json
 ```
 
 The comparison lists changed orders and shows the expected, baseline, and candidate
@@ -86,6 +98,53 @@ regresses when it changes from an exact match to a mismatch. Add `-json` to reco
 both runs and their differences for analysis. Latency measures extraction after
 the PDF text is available. The included PDF exercises the comparison workflow;
 broader accuracy estimates require a separate representative dataset.
+
+## Real-model benchmark
+
+Runs on 11–12 December 2026 used Ollama 0.40.21 on an Apple M4 with 16 GB of RAM.
+Both Qwen2.5 models used Q4_K_M weights, temperature 0, and the same seven
+synthetic searchable PDFs with 22 annotated order rows. The PDFs include English
+and Russian orders, quantity-first lines, labelled fields, and ambiguous SKUs.
+
+| Extractor | PDFs accepted | Exact PDFs | Exact rows | p95 extraction time |
+| --- | ---: | ---: | ---: | ---: |
+| Rules | 7/7 | 4/7 | 14/22 | 0.11 ms |
+| Qwen2.5 0.5B, quoted text | 0/7 | 0/7 | 0/22 | 2.47 s |
+| Qwen2.5 0.5B, numbered lines | 3/7 | 0/7 | 0/22 | 3.57 s |
+| Qwen2.5 1.5B, quoted text | 1/7 | 0/7 | 0/22 | 7.29 s |
+| Qwen2.5 1.5B, numbered lines | 4/7 | 0/7 | 5/22 | 2.88 s |
+
+The updated adapter sends numbered PDF lines and restores the original page and
+text from each ID. It rejects unknown and repeated IDs and still checks that the
+product name occurs on the cited line. Both models completed three more PDFs
+without a validation error. The 1.5B model produced five exact rows. It also
+returned an order header as an extra item in every accepted PDF, which helped
+keep the exact-document score at zero.
+
+An accepted PDF is one for which extraction returned without error. An exact
+PDF has every annotated row correct and zero extra rows. The benchmark measures
+the full extractor on a small synthetic sample. Latency starts after PDF text
+extraction and includes the first model load. At seven samples, p95 is the
+slowest observed run.
+
+With Ollama running locally, reproduce the numbered-line comparison from the repository root.
+
+```sh
+ollama pull qwen2.5:0.5b
+ollama pull qwen2.5:1.5b
+go run ./cmd/order-intake evaluate -engine rules -data demo/benchmark/manifest.json
+OLLAMA_MODEL=qwen2.5:1.5b go run ./cmd/order-intake evaluate \
+  -engine ollama -baseline-model qwen2.5:0.5b -data demo/benchmark/manifest.json -json
+```
+
+The measured model comparison returned exit code 1 after writing its JSON
+report because some documents failed extraction. Model digest prefixes were
+a8b0c5157701 (0.5B) and 65ec06548149 (1.5B).
+
+[PDF manifest and annotations](demo/benchmark/manifest.json) ·
+[Rules report](demo/benchmark/rules-results.json) ·
+[Quoted-text report](demo/benchmark/ollama-results.json) ·
+[Numbered-line report](demo/benchmark/line-id-results.json)
 
 ## What to read first
 
@@ -105,8 +164,9 @@ broader accuracy estimates require a separate representative dataset.
   workload. Work is delivered at least once, so a failed attempt may repeat a
   model call. The unique PDF hash and atomic approval protect the saved order.
 - **Let the model propose lines and keep catalogue decisions in Go.** Go checks
-  each quoted line against its PDF page, matches catalogue aliases, and applies
-  packaging rules. The operator checks completeness and resolves ambiguity before
+  each referenced PDF line ID, restores its original text and page, and checks
+  the product name against that text. Go also matches catalogue aliases and
+  applies packaging rules. The operator checks completeness and resolves ambiguity before
   export. Manual review takes time and catches cases that schema validation alone
   cannot resolve, such as a skipped PDF row or a quantity taken from the wrong field.
 - **Keep a reproducible rules baseline.** The current CLI measures exact rows,
@@ -115,7 +175,7 @@ broader accuracy estimates require a separate representative dataset.
   evaluation measures extraction and catalogue matching on sample text. The
   separate integration suite exercises persistence, recovery, and review.
 
-This is a local, single-catalogue demo for trusted text PDFs. The input limits are 5 MiB, 12 pages and 50 order rows. The model path accepts Russian and English
+This is a local, single-catalogue demo for trusted text PDFs. The input limits are 5 MiB, 12 pages, 24,000 bytes of extracted text, and 50 extracted order rows. The model path accepts Russian and English
 text. The rules path recognises lines such as `Washer M8 - 12 pcs`. Original PDFs
 and approved line data are stored in PostgreSQL. `docker compose down` stops the
 containers and preserves the data volume.
@@ -127,7 +187,8 @@ go test ./...
 go vet ./...
 ```
 
-Run the integration suite against a PostgreSQL role with permission to create
+Start the test database with `docker compose up -d db`. Run the integration
+suite against a PostgreSQL role with permission to create
 schemas in a scratch database. The suite creates and drops its own isolated schemas.
 
 ```sh

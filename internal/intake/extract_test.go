@@ -22,8 +22,10 @@ func TestOllamaExtractChecksEvidenceAndCompletion(t *testing.T) {
 		payload    string
 		wantError  bool
 	}{
-		{"valid response", "stop", `{"lines":[{"page":1,"source":"Шайба М8 — 8 шт.","item":"Шайба М8","quantity":8,"unit":"шт."}]}`, false},
-		{"unsupported evidence", "stop", `{"lines":[{"page":1,"source":"Шайба М8 — 8 шт.","item":"Болт М8","quantity":8,"unit":"шт."}]}`, true},
+		{"valid response", "stop", `{"lines":[{"line_id":2,"item":"Шайба М8","quantity":8,"unit":"шт."}]}`, false},
+		{"unsupported evidence", "stop", `{"lines":[{"line_id":2,"item":"Болт М8","quantity":8,"unit":"шт."}]}`, true},
+		{"unknown ID", "stop", `{"lines":[{"line_id":3,"item":"Шайба М8","quantity":8,"unit":"шт."}]}`, true},
+		{"duplicate ID", "stop", `{"lines":[{"line_id":2,"item":"Шайба М8","quantity":8,"unit":"шт."},{"line_id":2,"item":"Шайба М8","quantity":8,"unit":"шт."}]}`, true},
 		{"truncated generation", "length", `{"lines":[]}`, true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -55,11 +57,11 @@ func TestOllamaExtractChecksEvidenceAndCompletion(t *testing.T) {
 				return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(string(reply)))}, nil
 			})}
 			extractor := Ollama{Client: client, BaseURL: "http://ollama.test", Model: "demo-model"}
-			lines, err := extractor.Extract(t.Context(), []string{document})
+			lines, err := extractor.Extract(t.Context(), []string{"Header", "\n" + document})
 			if (err != nil) != tt.wantError {
 				t.Fatalf("lines=%+v error=%v; wantError=%t", lines, err, tt.wantError)
 			}
-			if !tt.wantError && (len(lines) != 1 || lines[0].Quantity != 8 || NormalizeUnit(lines[0].Unit) != "ea") {
+			if !tt.wantError && (len(lines) != 1 || lines[0].Page != 2 || lines[0].Source != document || lines[0].Quantity != 8 || NormalizeUnit(lines[0].Unit) != "ea") {
 				t.Fatalf("unexpected order lines: %+v", lines)
 			}
 		})
