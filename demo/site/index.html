@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order Intake · PDF to CSV</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="demo.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="https://github.com/mmalinkina/order-intake">Source &amp; documentation</a>
+      <h1>Order Intake</h1>
+      <p>Turn a purchase order PDF into a reviewed CSV</p>
+    </header>
+    <section aria-labelledby="input-title">
+      <h2 id="input-title">Choose a purchase order</h2>
+      <p id="file-help">Use a PDF with selectable text, up to 5 MB and 12 pages. The file stays in this browser.</p>
+      <form id="upload">
+        <label for="pdf">PDF file</label>
+        <input id="pdf" type="file" accept=".pdf,application/pdf" aria-describedby="file-help" required>
+        <div class="actions">
+          <button type="submit">Extract rows</button>
+          <button type="button" class="secondary" id="sample">Use sample PDF</button>
+          <a href="purchase-order.pdf" download>Download sample</a>
+        </div>
+      </form>
+      <p id="status" role="status"></p>
+    </section>
+    <section id="review" aria-labelledby="review-title" hidden>
+      <h2 id="review-title">Review extracted rows</h2>
+      <p><a id="original" target="_blank" rel="noopener">Open source PDF</a></p>
+      <form id="approval">
+        <div id="rows"></div>
+        <label class="confirmation"><input type="checkbox" required> I checked every row against the original PDF</label>
+        <button type="submit">Approve &amp; export CSV</button>
+        <p id="export-status" role="status"></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
