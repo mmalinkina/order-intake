@@ -146,6 +146,19 @@ a8b0c5157701 (0.5B) and 65ec06548149 (1.5B).
 [Quoted-text report](demo/benchmark/ollama-results.json) ·
 [Numbered-line report](demo/benchmark/line-id-results.json)
 
+### Inspect a benchmark result
+
+In the [numbered-line report](demo/benchmark/line-id-results.json), find the model in
+`runs`, then the PDF by ID in `documents`. An `error` field explains a failed
+extraction. For other mismatches, compare the annotated rows in `expected` with
+the extracted rows in `actual`.
+
+- For `qwen2.5:1.5b`, `po-1048-bilingual` fails evidence validation because an
+  item name is missing from its cited source row.
+- The same model completes `en-list` but returns four rows for three items. It
+  includes the purchase order header and leaves the units blank on all three
+  item rows.
+
 ## What to read first
 
 | Code | Responsibility |
