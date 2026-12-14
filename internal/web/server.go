@@ -3,7 +3,6 @@ package web
 import (
 	"bytes"
 	"context"
-	"encoding/csv"
 	"errors"
 	"fmt"
 	"html/template"
@@ -302,14 +301,8 @@ func (s server) export(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Approve the order before exporting", http.StatusConflict)
 		return
 	}
-	rows := [][]string{{"order_id", "sku", "quantity", "unit", "total_pieces"}}
-	for _, line := range order.ApprovedLines {
-		rows = append(rows, []string{
-			strconv.FormatInt(order.ID, 10), line.SKU, strconv.Itoa(line.Quantity), line.Unit, strconv.Itoa(line.TotalPieces),
-		})
-	}
 	var body bytes.Buffer
-	if err := csv.NewWriter(&body).WriteAll(rows); err != nil {
+	if err := intake.WriteCSV(&body, order.ID, order.ApprovedLines); err != nil {
 		s.respondError(w, err)
 		return
 	}

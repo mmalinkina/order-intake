@@ -1,8 +1,18 @@
 # Order Intake
 
-A Go service for a small wholesale distributor. Upload a purchase-order PDF, check the extracted lines against a hardware catalogue, approve the draft, and download an ERP-ready CSV. A bilingual synthetic order is included in [demo/purchase-order.pdf](demo/purchase-order.pdf).
+A Go service for a small wholesale distributor. Upload a purchase-order PDF, check the extracted lines against a hardware catalogue, approve the draft, and download an ERP-ready CSV.
 
-## Run the demo
+## Try the live demo
+
+[Open Order Intake](https://mmalinkina.github.io/order-intake/) · [Download the sample purchase order](https://mmalinkina.github.io/order-intake/purchase-order.pdf)
+
+1. Select **Use sample PDF**, or upload the bilingual sample yourself.
+2. Review the four rows against the source PDF. For the ambiguous M8×30 bolt, select `BOLT-M8-30-ZN` to assume the customer confirmed zinc plating.
+3. Confirm the review and select **Approve & export CSV**. Two boxes of zinc M8×30 bolts equal 100 pieces.
+
+The public demo runs the Go PDF parser, rules engine, catalogue checks, and CSV export in your browser via WebAssembly. Files stay in the browser and reloading clears the review. Run the full service locally to try the PostgreSQL queue, duplicate detection, and optional Ollama extractor.
+
+## Run the full service locally
 
 Requirements: Docker with the Compose plugin and free local ports 8080 and 55432.
 Clone the repository and run the following from its root.
