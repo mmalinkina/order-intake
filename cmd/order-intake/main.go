@@ -122,7 +122,7 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 
 	srv := &http.Server{
 		Addr:              env("HTTP_ADDR", "127.0.0.1:8080"),
-		Handler:           web.New(store, intake.DemoCatalog(), logger),
+		Handler:           web.New(store, intake.DemoCatalog(), logger, pool.Ping),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      20 * time.Second,
