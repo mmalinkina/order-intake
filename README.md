@@ -42,6 +42,18 @@ For PostgreSQL started with `docker compose up -d db`, use
 `postgres://intake:local-dev-only@127.0.0.1:55432/intake?sslmode=disable`
 as the database URL. The service creates its schema on startup.
 
+### Check application readiness
+
+With the service running, request the readiness endpoint.
+
+```sh
+curl -i http://127.0.0.1:8080/readyz
+```
+
+The app returns HTTP `200` when it can reach PostgreSQL and HTTP `503` when
+the database check fails or times out. This tells a deployment tool whether
+the app can accept traffic that depends on the database.
+
 ## Optional model extraction
 
 Run Ollama locally and download the model:

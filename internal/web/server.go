@@ -15,6 +15,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/mmalinkina/order-intake/internal/intake"
@@ -57,7 +58,7 @@ var pages = template.Must(template.New("pages").Funcs(template.FuncMap{
 	},
 }).Parse(pageHTML))
 
-func New(repo repository, catalog intake.Catalog, logger *slog.Logger) http.Handler {
+func New(repo repository, catalog intake.Catalog, logger *slog.Logger, ping func(context.Context) error) http.Handler {
 	s := server{repo: repo, catalog: catalog, logger: logger}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.home)
@@ -70,7 +71,19 @@ func New(repo repository, catalog intake.Catalog, logger *slog.Logger) http.Hand
 	mux.HandleFunc("POST /orders/{id}/approve", s.approve)
 	mux.HandleFunc("GET /orders/{id}/original.pdf", s.original)
 	mux.HandleFunc("GET /orders/{id}/export.csv", s.export)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	root := http.NewServeMux()
+	root.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+		defer cancel()
+
+		if err := ping(ctx); err != nil {
+			http.Error(w, "not ready", http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	})
+	root.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Cache-Control", "no-store")
@@ -84,6 +97,7 @@ func New(repo repository, catalog intake.Catalog, logger *slog.Logger) http.Hand
 		}
 		mux.ServeHTTP(w, r)
 	})
+	return root
 }
 
 func localHost(host string) bool {

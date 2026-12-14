@@ -26,7 +26,7 @@ func TestPDFUploadReviewAndCSVExport(t *testing.T) {
 		t.Fatal(err)
 	}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	handler := web.New(store, intake.DemoCatalog(), logger)
+	handler := web.New(store, intake.DemoCatalog(), logger, store.Pool.Ping)
 	upload := func() string {
 		t.Helper()
 		var body bytes.Buffer
