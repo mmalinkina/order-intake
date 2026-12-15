@@ -103,17 +103,18 @@ async function withBusy(message, pending, action) {
 
 function extract(getFile) {
   return withBusy(status, "Reading PDF…", async () => {
-    review.hidden = true;
-    if (original.href) URL.revokeObjectURL(original.href);
-    original.removeAttribute("href");
-    approval.reset();
-    exportStatus.textContent = "";
     const file = await getFile();
     if (file.size > 5 * 1024 * 1024) throw new Error("Choose a PDF up to 5 MB");
     const buffer = await file.arrayBuffer();
     const result = await runInWorker({ file: buffer }, [buffer]);
-    rows.replaceChildren(...result.Rows.map((row) => renderRow(row, result.Catalog)));
-    original.href = URL.createObjectURL(new Blob([file], { type: "application/pdf" }));
+    const reviewedRows = result.Rows.map((row) => renderRow(row, result.Catalog));
+    const source = URL.createObjectURL(new Blob([file], { type: "application/pdf" }));
+    if (original.href) URL.revokeObjectURL(original.href);
+    original.href = source;
+    original.textContent = `Open source PDF · ${file.name ?? "purchase-order.pdf"}`;
+    approval.reset();
+    rows.replaceChildren(...reviewedRows);
+    exportStatus.textContent = "";
     status.textContent = `${result.Rows.length} rows extracted`;
     review.hidden = false;
   });
