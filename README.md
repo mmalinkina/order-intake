@@ -241,3 +241,19 @@ CI runs on pull requests and pushes to main. It starts a temporary PostgreSQL
 service and sets TEST_DATABASE_URL so the storage tests and PDF-to-CSV workflow
 test run along with the unit tests. The workflow also runs go vet. The model
 adapter tests use simulated Ollama responses.
+
+### Verify the browser demo
+
+GitHub Actions runs the PDF-to-CSV browser tests before publishing to Pages.
+The tests check the downloaded sample, catalogue review, CSV contents, and
+whether a failed upload preserves edits to the current order.
+
+With Go 1.24 or newer, Node.js 24, and Python 3 installed, run from the repository root.
+
+```sh
+demo_site="$(mktemp -d)"
+sh demo/build-site.sh "$demo_site"
+npm --prefix demo/browser-test ci
+(cd demo/browser-test && npx playwright install chromium)
+ORDER_INTAKE_SITE_DIR="$demo_site" npm --prefix demo/browser-test test
+```
