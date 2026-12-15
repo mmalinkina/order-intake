@@ -22,6 +22,19 @@ jobs:
           go-version-file: go.mod
       - name: Build browser demo
         run: sh demo/build-site.sh site
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: demo/browser-test/package-lock.json
+      - name: Run browser tests
+        working-directory: demo/browser-test
+        env:
+          ORDER_INTAKE_SITE_DIR: ${{ github.workspace }}/site
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm test
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main'
         with:
