@@ -51,3 +51,15 @@ func TestRulesReadBilingualOrderAndPreserveSource(t *testing.T) {
 		t.Fatalf("incorrect lines: %+v", lines)
 	}
 }
+
+func TestEvidenceAllowsIdenticalSourceRowsThatOccurTwice(t *testing.T) {
+	source := "Washer M8 - 12 pcs"
+	pages := []string{source + "\n" + source}
+	line := Line{Page: 1, Source: source, Item: "Washer M8", Quantity: 12, Unit: "pcs"}
+	if err := ValidateEvidence(pages, []Line{line, line}); err != nil {
+		t.Fatalf("rejected two genuine rows: %v", err)
+	}
+	if err := ValidateEvidence(pages, []Line{line, line, line}); err == nil {
+		t.Fatal("accepted more extracted rows than occurred on the page")
+	}
+}
