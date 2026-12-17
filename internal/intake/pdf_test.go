@@ -1,6 +1,8 @@
 package intake
 
 import (
+	"context"
+	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -24,5 +26,17 @@ func TestReadPDFPreservesBilingualRowsAndPageNumbers(t *testing.T) {
 func TestReadPDFRejectsMalformedDocument(t *testing.T) {
 	if _, err := ReadPDF(t.Context(), []byte("%PDF-1.7\nmalformed")); err == nil {
 		t.Fatal("accepted a malformed PDF")
+	}
+}
+
+func TestReadPDFHonorsCancellation(t *testing.T) {
+	data, err := os.ReadFile("../../demo/purchase-order.pdf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if pages, err := ReadPDF(ctx, data); !errors.Is(err, context.Canceled) || pages != nil {
+		t.Fatalf("ReadPDF = %q, %v; want cancellation without pages", pages, err)
 	}
 }
