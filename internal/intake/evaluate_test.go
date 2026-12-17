@@ -72,3 +72,15 @@ func TestEvaluationMatchesCorrectRowEvenAfterAnExtraPrediction(t *testing.T) {
 		t.Fatalf("unexpected report for extra prediction: %+v", report)
 	}
 }
+
+func TestComparisonRejectsDifferentAnnotationsForSamePDF(t *testing.T) {
+	before := EvalReport{Documents: []DocumentResult{{
+		ID: "po-42", Expected: []ExpectedLine{{Page: 1, Source: "Washer M8", Quantity: 12, Unit: "ea"}},
+	}}}
+	after := EvalReport{Documents: []DocumentResult{{
+		ID: "po-42", Expected: []ExpectedLine{{Page: 1, Source: "Washer M8", Quantity: 24, Unit: "ea"}},
+	}}}
+	if changes, err := CompareEvaluations(before, after); err == nil || changes != nil {
+		t.Fatalf("comparison returned %v, %v for different annotations", changes, err)
+	}
+}
