@@ -30,6 +30,9 @@ Open [localhost:8080](http://127.0.0.1:8080). The default rules engine runs with
 
 The CSV contains `order_id`, `sku`, `quantity`, `unit`, and `total_pieces`.
 The original quantity and unit are retained alongside the calculated piece count.
+For example, two boxes of zinc-plated M8×30 bolts on order 42 export as
+`42,BOLT-M8-30-ZN,2,box,100`. The browser demo uses order ID 1 for its
+single in-memory review. The server uses the saved PostgreSQL order ID.
 
 You can also run the service directly with Go 1.24 or newer and a running PostgreSQL instance. Create an empty database named `order_intake` using your local PostgreSQL role, then run:
 
